@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MabarVerse — Play together</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:dark;--bg:#090b16;--panel:#121629;--line:#262d49;--muted:#929bb9;--white:#f5f6ff;--purple:#8b5cf6;--cyan:#22d3ee}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#24204a 0,transparent 42%),radial-gradient(ellipse at 90% 20%,#103348 0,transparent 35%),var(--bg);font-family:Inter,system-ui;color:var(--white);min-height:100vh}
+nav{height:76px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;padding:0 max(5vw,22px);backdrop-filter:blur(12px)}
+.logo{font-size:21px;font-weight:800;letter-spacing:-.8px}.logo span{color:var(--cyan)}.pill{border:1px solid #ffffff20;border-radius:30px;padding:9px 13px;color:#cbd5e1;font-size:12px}
+main{max-width:1120px;margin:52px auto;padding:0 22px}.hero{text-align:center;margin-bottom:34px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:2px;font-weight:700}.hero h1{font-size:clamp(36px,6vw,64px);letter-spacing:-3px;margin:13px 0}.grad{background:linear-gradient(90deg,#a78bfa,#67e8f9);color:transparent;background-clip:text}.hero p{color:var(--muted);line-height:1.7;margin:0}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}.panel{background:linear-gradient(145deg,#171c33ed,#101426ed);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 60px #0003}.panel h2{font-size:17px;margin:0 0 8px}.sub{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 20px}
+label{display:block;color:#cbd5e1;font-size:12px;margin:13px 0 7px}input{width:100%;background:#090d1c;border:1px solid #303854;color:white;border-radius:12px;padding:13px 14px;outline:none;font:inherit}input:focus{border-color:var(--purple)}
+button{border:0;border-radius:12px;padding:13px 16px;color:white;font-weight:700;font:inherit;cursor:pointer;background:linear-gradient(100deg,#7c3aed,#4f46e5);transition:.2s}button:hover{transform:translateY(-1px);filter:brightness(1.12)}button.secondary{background:#242b45;border:1px solid #39415f}button.cyan{background:linear-gradient(100deg,#0891b2,#2563eb)}.actions{display:flex;gap:10px;margin-top:16px}.actions button{flex:1}.divider{height:1px;background:#ffffff12;margin:22px 0}.feature{display:flex;gap:13px;align-items:center;padding:12px 0}.icon{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:#8b5cf622;font-size:19px}.feature b{font-size:13px}.feature small{display:block;color:var(--muted);margin-top:4px;font-size:11px}
+.hidden{display:none!important}.room-layout{display:grid;grid-template-columns:1fr 300px;gap:18px}.room-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.room-code{font-size:24px;letter-spacing:4px;color:#67e8f9;font-weight:800}.players{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}.player{background:#202743;border:1px solid #333d60;border-radius:30px;padding:9px 13px;font-size:12px}.gamebox{background:#0b1021;border:1px solid #29314f;border-radius:16px;padding:20px;margin-top:18px}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.answers button{background:#202844;border:1px solid #3b4567;text-align:left}.answers button:disabled{opacity:.55}.chatlog{height:230px;overflow:auto;background:#090d1b;border-radius:12px;padding:12px;font-size:12px;color:#cbd5e1}.chatline{margin:0 0 10px;line-height:1.5}.chatline small{color:#9ca3af}.chatrow{display:flex;gap:7px;margin-top:9px}.chatrow input{min-width:0}.chatrow button{padding:0 13px}.muted{color:var(--muted);font-size:12px}.status{color:#86efac;font-size:11px}.toast{color:#fda4af;font-size:12px;margin-top:12px;min-height:16px}
+@media(max-width:760px){.grid,.room-layout{grid-template-columns:1fr}main{margin:30px auto}.hero h1{letter-spacing:-2px}.panel{padding:19px}.answers{grid-template-columns:1fr}}
+</style></head>
+<body>
+<nav><div class="logo">Mabar<span>Verse</span> ✦</div><div class="pill">● MULTIPLAYER PLAYGROUND</div></nav>
+<main>
+<section id="home">
+<div class="hero"><div class="eyebrow">YOUR FRIENDS. YOUR GAMES. ONE PLACE.</div><h1>Play together,<br><span class="grad">wherever you are.</span></h1><p>Ruang nongkrong virtual untuk main game, adu skor, dan seru-seruan bareng teman.</p></div>
+<div class="grid">
+<div class="panel"><h2>Mulai mabar</h2><p class="sub">Buat room baru atau masuk ke room temanmu.</p>
+<label>Nama pemain</label><input id="name" maxlength="18" placeholder="Contoh: Budi" value="">
+<div class="actions"><button id="create">＋ Buat Room</button></div>
+<div class="divider"></div><label>Kode room teman</label><input id="roomInput" maxlength="6" placeholder="ABC123" style="text-transform:uppercase">
+<div class="actions"><button class="cyan" id="join">Gabung Room →</button></div><div id="error" class="toast"></div></div>
+<div class="panel"><h2>Di dalam MabarVerse</h2><p class="sub">Mulai dari mini games, lalu kembangkan ke pengalaman remote play.</p>
+<div class="feature"><div class="icon">🎮</div><div><b>Mini games multiplayer</b><small>Quiz battle real-time untuk pemanasan.</small></div></div>
+<div class="feature"><div class="icon">🛰️</div><div><b>Remote play (segera)</b><small>Berbagi layar melalui WebRTC.</small></div></div>
+<div class="feature"><div class="icon">💬</div><div><b>Live room chat</b><small>Ngobrol sambil menunggu teman.</small></div></div>
+<div class="feature"><div class="icon">🏆</div><div><b>Skor bersama</b><small>Kompetisi sehat di setiap ronde.</small></div></div></div></div>
+</section>
+<section id="room" class="hidden">
+<div class="panel room-head"><div><div class="muted">ROOM KAMU</div><div class="room-code" id="roomCode">------</div></div><button class="secondary" id="copy">Salin kode</button></div>
+<div class="room-layout" style="margin-top:18px">
+<div class="panel"><div class="room-head"><div><h2>Players <span class="muted" id="playerCount"></span></h2><div class="muted">Undang temanmu untuk bergabung.</div></div><span class="status">● LIVE</span></div><div id="players" class="players"></div>
+<div class="gamebox"><div class="eyebrow">MINI GAME / QUIZ BATTLE</div><h2 id="gameTitle" style="margin-top:10px">Siap untuk bermain?</h2><p id="gameHint" class="sub">Host bisa memulai Quiz Battle. Pemain tercepat mengumpulkan poin!</p><div id="answers" class="answers"></div><div class="actions"><button id="start">Mulai Quiz Battle</button></div><div id="gameNotice" class="muted" style="margin-top:13px"></div></div>
+<div class="gamebox"><div class="eyebrow">REMOTE PLAY LAB</div><h2 style="margin-top:10px">Screen sharing</h2><p class="sub">Fondasi room sudah siap. Berbagi layar memakai izin browser dan koneksi WebRTC; kontrol mouse/keyboard lintas perangkat memerlukan host agent khusus.</p><div class="actions"><button class="secondary" id="share">Bagikan layar</button><button class="secondary" id="stopShare">Hentikan</button></div><video id="localVideo" autoplay muted playsinline style="width:100%;margin-top:12px;border-radius:12px;background:#050713"></video><div id="shareNote" class="muted"></div></div>
+</div>
+<aside class="panel"><h2>Room chat</h2><p class="sub">Sapa teman-temanmu 👋</p><div id="chat" class="chatlog"></div><div class="chatrow"><input id="chatInput" placeholder="Tulis pesan…" maxlength="300"><button id="send">➤</button></div></aside>
+</div>
+</section>
+</main>
+<script>
+const socket = io();
+let currentCode = "", currentRoom = null, stream = null;
+const $ = id => document.getElementById(id);
+function showError(t){$("error").textContent=t||""}
+function enterRoom(code){currentCode=code;$("home").classList.add("hidden");$("room").classList.remove("hidden");$("roomCode").textContent=code}
+$("create").onclick=()=>{showError("");socket.emit("room:create",{name:$("name").value||"Player"},r=>{if(!r.ok)return showError(r.error);enterRoom(r.code)})};
+$("join").onclick=()=>{showError("");socket.emit("room:join",{name:$("name").value||"Player",code:$("roomInput").value},r=>{if(!r.ok)return showError(r.error);enterRoom(r.code)})};
+$("copy").onclick=()=>navigator.clipboard?.writeText(currentCode).then(()=>$("copy").textContent="Tersalin ✓");
+$("start").onclick=()=>socket.emit("game:start");
+function addChat(m){const el=document.createElement("p");el.className="chatline";el.innerHTML=m.system?`<i>${escapeHtml(m.text)}</i>`:`<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`;$("chat").appendChild(el);$("chat").scrollTop=$("chat").scrollHeight}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("send").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
+function sendChat(){const text=$("chatInput").value.trim();if(text){socket.emit("chat:send",{text});$("chatInput").value=""}}
+socket.on("room:update",r=>{currentRoom=r;$("playerCount").textContent=`(${r.players.length}/8)`;$("players").innerHTML=r.players.map(p=>`<span class="player">${escapeHtml(p.name)} ${p.id===r.hostId?"👑":""} · ${p.score} pts</span>`).join("");$("start").classList.toggle("hidden",socket.id!==r.hostId);if(r.game){$("gameTitle").textContent=r.game.question||"Menyiapkan pertanyaan…";$("gameHint").textContent=`Pertanyaan ${r.game.questionIndex+1} · ${r.answered}/${r.total} sudah menjawab`;$("answers").innerHTML=(r.game.options||[]).map((a,i)=>`<button data-index="${i}">${escapeHtml(a)}</button>`).join("");$("answers").querySelectorAll("button").forEach(b=>b.onclick=()=>{socket.emit("game:answer",{index:Number(b.dataset.index)});$("answers").querySelectorAll("button").forEach(x=>x.disabled=true)});}else{$("answers").innerHTML="";if(!$("gameTitle").textContent.includes("Selesai")){$("gameTitle").textContent="Siap untuk bermain?";$("gameHint").textContent="Host bisa memulai Quiz Battle."}}});
+socket.on("chat:message",addChat);
+socket.on("game:started",()=>{$("gameNotice").textContent="Game dimulai! Pilih jawabanmu."});
+socket.on("game:reveal",r=>{$("gameNotice").textContent="Jawaban benar: "+r.answer});
+socket.on("game:finished",r=>{$("gameTitle").textContent="🏆 Quiz selesai!";$("gameHint").textContent=r.scores.map((p,i)=>`${i+1}. ${p.name} — ${p.score} poin`).join("  |  ");$("answers").innerHTML="";$("gameNotice").textContent="Host bisa memulai ronde baru."});
+
+// Screen capture preview. Production peer-to-peer forwarding and TURN configuration are next integration steps.
+$("share").onclick=async()=>{try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});$("localVideo").srcObject=stream;$("shareNote").textContent="Layar sedang dibagikan di perangkat ini. Untuk penonton jarak jauh, aktifkan signaling WebRTC peer + TURN server pada tahap deployment.";stream.getVideoTracks()[0].addEventListener("ended",stopShare)}catch(e){$("shareNote").textContent="Berbagi layar dibatalkan atau tidak didukung browser."}};
+function stopShare(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("localVideo").srcObject=null;$("shareNote").textContent="Berbagi layar dihentikan."}
+$("stopShare").onclick=stopShare;
+</script></body></html>
